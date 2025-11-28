@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本史B 社会経済史 演習ダッシュボード</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f8f8f8; /* 落ち着いた背景 */
+            color: #333;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border-top: 5px solid #065f46; /* dark green for history */
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 20px -5px rgba(0, 0, 0, 0.15);
+        }
+        
+        .score-card {
+             border-top: 5px solid #10b981; /* emerald for score */
+        }
+
+        .tab-btn {
+            transition: all 0.2s ease;
+            white-space: nowrap; /* ボタン内のテキストが折り返さないように */
+        }
+        .tab-btn.active {
+            background-color: #065f46; /* dark green */
+            color: white;
+            border-bottom: 4px solid #10b981; /* emerald */
+            font-weight: bold;
+        }
+
+        .quiz-option {
+            transition: all 0.2s ease;
+        }
+
+        .quiz-option:hover:not(:disabled) {
+            background-color: #f0fdf4; /* green-50 */
+            border-color: #34d399; /* emerald-400 */
+        }
+        
+        .correct-answer {
+            background-color: #dcfce7 !important; /* green-100 */
+            border: 2px solid #10b981 !important; /* emerald-500 */
+            font-weight: 600;
+        }
+        .wrong-answer {
+            background-color: #fef2f2 !important; /* red-50 */
+            border: 2px solid #f87171 !important; /* red-400 */
+            opacity: 0.7;
+        }
+
+        /* 吹き出しのスタイル */
+        .speech-bubble {
+            position: relative;
+            background: #e0f2fe; /* sky-100 */
+            border-radius: .4em;
+        }
+        .speech-bubble:after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            width: 0;
+            height: 0;
+            border: 10px solid transparent;
+            border-right-color: #e0f2fe;
+            border-left: 0;
+            border-top: 0;
+            margin-top: -5px;
+            margin-left: -10px;
+        }
+    </style>
+</head>
+<body class="pb-12">
+
+    <!-- Header -->
+    <header class="bg-gray-900 text-white py-6 sticky top-0 z-50 shadow-lg">
+        <div class="container mx-auto px-4">
+            <h1 class="text-3xl font-extrabold tracking-tight">日本史B 社会経済史 演習ダッシュボード</h1>
+            <p class="text-gray-400 mt-1 text-sm">大学入試共通テスト形式 全30問</p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 mt-8 max-w-4xl">
+        
+        <!-- Character & Navigation Area (UPDATED) -->
+        <div class="bg-white rounded-xl shadow-md p-4 mb-8 flex items-start gap-4 border border-gray-200">
+            <!-- キャラクターアイコンエリア (2人表示) -->
+            <div class="flex flex-col gap-4 flex-shrink-0">
+                <!-- レキシ先生 -->
+                <div class="flex flex-col items-center">
+                    <div id="character-svg-container" class="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center shadow-inner overflow-hidden border-2 border-emerald-200 relative">
+                        <!-- 画像とエフェクトがここに描画されます -->
+                    </div>
+                    <span class="text-xs font-bold text-emerald-800 mt-2 bg-emerald-100 px-2 py-0.5 rounded-full">レキシ先生</span>
+                </div>
+                <!-- 助手 (追加) -->
+                <div class="flex flex-col items-center">
+                    <div id="assistant-svg-container" class="w-20 h-20 bg-gray-200 rounded-full flex items-center justify-center shadow-inner overflow-hidden border-2 border-blue-200 relative">
+                        <!-- 画像とエフェクトがここに描画されます -->
+                    </div>
+                    <span class="text-xs font-bold text-blue-800 mt-2 bg-blue-100 px-2 py-0.5 rounded-full">助手</span>
+                </div>
+            </div>
+            
+            <!-- 吹き出しメッセージエリア -->
+            <div class="flex-grow self-center">
+                <div class="speech-bubble p-4 text-gray-800 shadow-sm">
+                    <p id="character-message" class="text-sm md:text-base font-medium">こんにちは！歴史の旅へようこそ。<br>社会経済史の重要ポイントを一緒に攻略していこう！</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Score and Progress Display -->
+        <div class="card score-card p-6 bg-emerald-50 mb-8" id="score-display-card">
+            <h2 class="text-xl font-bold text-gray-800 mb-3">現在の進捗とスコア</h2>
+            <div id="score-display" class="space-y-2">
+                <p class="text-sm text-gray-600">読み込み中...</p>
+            </div>
+            <div class="mt-4 pt-4 border-t border-emerald-200">
+                <p class="text-xs text-gray-500">ユーザーID: <span id="user-id-display">N/A</span></p>
+            </div>
+        </div>
+
+        <!-- Era Tabs -->
+        <div class="mb-8 bg-white p-2 rounded-xl shadow-inner border border-gray-100">
+            <div class="flex flex-wrap md:flex-nowrap gap-2" id="era-tabs">
+                <!-- Tabs will be dynamically generated here -->
+            </div>
+        </div>
+        
+        <!-- Quiz Area -->
+        <div id="quiz-container" class="space-y-6">
+            <div class="text-center p-12 text-gray-500">
+                <p class="text-xl font-medium mb-3">上の時代タブを選択して、演習を開始してください。</p>
+                <p>正誤判定と詳細な解説が表示されます。</p>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-gray-900 text-gray-500 py-6 mt-12 text-center text-sm">
+        <p>日本史学習支援アプリ Ver. 1.5 (画像アイコン版)</p>
+    </footer>
+
+    <script type="module">
+        // --- Firebase Imports ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Setup & Global State ---
+        let db;
+        let auth;
+        let userId = null;
+        let userAnswers = {};
+        const QUIZ_COLLECTION = 'nihonshi_quiz_progress';
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // --- Character Logic (UPDATED) ---
+        
+        // キャラクター描画関数（レキシ先生）
+        function renderCharacter(mood = 'normal') {
+            const container = document.getElementById('character-svg-container');
+            const imageUrl = "https://i.postimg.cc/85pbk6y7/IMG-1082.jpg";
+            
+            let effect = '';
+            if (mood === 'happy') {
+                effect = `
+                    <path d="M10 20 L20 30 M80 20 L70 30 M50 10 L50 20" stroke="#F59E0B" stroke-width="5" stroke-linecap="round">
+                        <animate attributeName="opacity" values="0;1;0" duration="1s" repeatCount="indefinite" />
+                    </path>
+                    <path d="M15 80 Q25 90 35 80" stroke="#F59E0B" stroke-width="3" fill="none" />
+                    <path d="M65 80 Q75 90 85 80" stroke="#F59E0B" stroke-width="3" fill="none" />
+                `;
+            } else if (mood === 'sad') {
+                effect = `
+                    <path d="M80 30 Q90 40 85 55 Q80 45 80 30 Z" fill="#60A5FA" opacity="0.9">
+                         <animateTransform attributeName="transform" type="translate" values="0 0; 0 5; 0 0" duration="1.5s" repeatCount="indefinite" />
+                    </path>
+                    <path d="M15 40 Q5 50 10 65 Q15 55 15 40 Z" fill="#60A5FA" opacity="0.9">
+                         <animateTransform attributeName="transform" type="translate" values="0 0; 0 5; 0 0" duration="1.2s" repeatCount="indefinite" />
+                    </path>
+                `;
+            }
+
+            container.innerHTML = createSvg(imageUrl, effect);
+        }
+
+        // キャラクター描画関数（助手） - 追加
+        function renderAssistant(mood = 'normal') {
+            const container = document.getElementById('assistant-svg-container');
+            const imageUrl = "https://i.postimg.cc/jd04CmkP/IMG-1092.jpg"; // 新しい画像URL
+            
+            let effect = '';
+            // 助手は先生に合わせてリアクション（同じエフェクトを使用）
+            if (mood === 'happy') {
+                effect = `
+                    <path d="M10 20 L20 30 M80 20 L70 30 M50 10 L50 20" stroke="#F59E0B" stroke-width="4" stroke-linecap="round">
+                        <animate attributeName="opacity" values="0;1;0" duration="1s" repeatCount="indefinite" />
+                    </path>
+                `;
+            } else if (mood === 'sad') {
+                effect = `
+                    <path d="M80 30 Q90 40 85 55 Q80 45 80 30 Z" fill="#60A5FA" opacity="0.8">
+                         <animateTransform attributeName="transform" type="translate" values="0 0; 0 4; 0 0" duration="1.5s" repeatCount="indefinite" />
+                    </path>
+                `;
+            }
+
+            container.innerHTML = createSvg(imageUrl, effect);
+        }
+
+        // SVG生成ヘルパー関数
+        function createSvg(imageUrl, effect) {
+            return `
+                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                    <image href="${imageUrl}" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice" />
+                    ${effect}
+                </svg>
+            `;
+        }
+
+        function updateCharacterMessage(msg, mood = 'normal') {
+            const msgEl = document.getElementById('character-message');
+            msgEl.innerHTML = msg;
+            renderCharacter(mood);
+            renderAssistant(mood); // 助手も更新
+        }
+
+
+        // --- DATA: 日本史 社会経済史 演習問題 30問 ---
+        const quizData = [
+            { 
+                id: 1, era: '弥生・古代', theme: '弥生時代の社会', 
+                question: "弥生時代の遺跡や遺物には戦争とのかかわりを示すものが見られるが，そのことに関して述べた文として正しいものを，次の①～④のうちから一つ選べ。 〔12 追試〕", 
+                options: ["① 北陸から東北にかけての沿岸部に，朝鮮式山城が築かれた。", "② 石鏃は，弥生時代以後，武器として用いられなかった。", "③ 周囲に濠や土塁をめぐらす集落が現れた。", "④ 銅剣・銅矛・銅戈は，中国や朝鮮では本来，祭器として製作された。"], 
+                answer_id: 3, 
+                rationale: "正解は**③**。弥生時代には集落間での争いが増加し、防御施設として周囲に濠（環濠）や土塁をめぐらした集落（環濠集落）が現れました。①朝鮮式山城は飛鳥・奈良時代。④銅剣・銅矛・銅戈は、日本では祭器（威信財）として使われることが多くなりました。",
+                commonMistake: "朝鮮式山城（古代の山城）と、弥生時代の防御施設（環濠・高地性集落）を混同しないようにしましょう。朝鮮式山城は7世紀後半（白村江の戦い後）の国防施設です。"
+            },
+            { 
+                id: 2, era: '中世（鎌倉・室町）', theme: '鎌倉時代の経済', 
+                question: "鎌倉時代の社会や経済の動向について述べた文として正しいものを，次の①～④のうちから一つ選べ。 〔09 追試〕", 
+                options: ["① 鎌倉幕府は，貨幣を入手するために元に天龍寺船を送った。", "② 遠隔地の取引を決済するために，為替が用いられるようになった。", "③ 農民は徳政を要求して，しばしば幕府への大規模な実力行使を起こした。", "④ 鎌倉幕府は，しばしば撰銭令を出して貨幣の流通を統制しようとした。"], 
+                answer_id: 2, 
+                rationale: "正解は**②**。遠隔地商業の発達に伴い、送金手段として為替（割符）が使用されるようになりました。①天龍寺船は室町時代。③徳政一揆は室町時代以降。④撰銭令は室町時代以降のものです。",
+                commonMistake: "天龍寺船（室町初期・尊氏）と、建長寺船（鎌倉後期）を混同しないように。また、撰銭令（悪銭を嫌う行為の禁止・制限）は室町・戦国時代に頻発したもので、鎌倉時代にはまだ一般的ではありません。"
+            },
+            { 
+                id: 3, era: '中世（鎌倉・室町）', theme: '鎌倉時代後半の社会', 
+                question: "鎌倉時代後半の人々の活動について述べた文として正しいものを，次の①～④のうちから一つ選べ。 〔12 本試〕", 
+                options: ["① 幕府や荘園領主の支配に抵抗する者が，悪党とよばれた。", "② 足軽が鉄砲隊に組織され，活躍した。", "③ 都市鎌倉では，大原女などの女性商人が活躍した。", "④ 交通の要所では，商品の中継ぎや運送を行う借上が現れた。"], 
+                answer_id: 1, 
+                rationale: "正解は**①**。悪党とは、非合法な手段で荘園領主や幕府の支配に抵抗した在地領主や農民を指します。④借上は金融業（高利貸し）が本来の業務であり、中継ぎや運送は問丸の役割です。",
+                commonMistake: "「借上（かしあげ）」は金融業者、「問丸（といまる）」は運送・保管業者です。役割を取り違えやすいので注意。また、大原女（おおはらめ）は京都の女性商人であり、鎌倉ではありません。"
+            },
+            { 
+                id: 4, era: '中世（鎌倉・室町）', theme: '室町時代の財政・経済', 
+                question: "室町時代の財政・経済について述べた文として誤っているものを，次の①～④のうちから一つ選べ。 〔15 追試〕", 
+                options: ["① 幕府は，諸国に段銭を課して財政基盤を強めた。", "② 幕府は，高利貸を営む土倉や酒屋への課税を行った。", "③ 幕府は，御家人の所領の質入れや売買を禁止する徳政令を発布した。", "④ 幕府は，貨幣を使った取引の円滑化をはかるため，撰銭令を制定した。"], 
+                answer_id: 3, 
+                rationale: "誤っているものは**③**。御家人の所領質入れ・売買禁止の徳政令（永仁の徳政令）を発布したのは**鎌倉幕府**です。室町幕府の徳政令は、土一揆の要求による債権破棄が中心でした。",
+                commonMistake: "鎌倉幕府の「永仁の徳政令」は御家人救済が目的ですが、室町幕府の徳政令は農民（土一揆）の要求による債務破棄が主です。同じ「徳政令」でも性質が異なります。"
+            },
+            { 
+                id: 5, era: '中世（鎌倉・室町）', theme: '中世の流通', 
+                question: "鎌倉時代後半になると，生産力の上昇とともに，経済活動が活発化し，各地で市が開かれるようになっていった。荘園からの年貢の保管・運送などに当たっていた ア が，しだいに商業活動にも従事するようになった。また、鎌倉時代には大陸から大量の イ などが輸入され，広く流通した。空欄 ア イ に入る語句の組合せとして正しいものを，下の①～④のうちから一つ選べ。", 
+                options: ["① ア 借上 イ 宋銭", "② ア 借上 イ 明銭", "③ ア 問丸 イ 宋銭", "④ ア 問丸 イ 明銭"], 
+                answer_id: 3, 
+                rationale: "正解は**③**。年貢の運送・保管に携わったのは港湾業者である**問丸**（といまる）。当時流通した大陸の貨幣は主に**宋銭**です（明銭は室町時代以降に増加）。",
+                commonMistake: "宋銭と明銭の時期に注意。平清盛の時代から鎌倉にかけては「宋銭」、室町時代（日明貿易）からは「明銭（永楽通宝など）」が主流になります。"
+            },
+            { 
+                id: 6, era: '中世（鎌倉・室町）', theme: '中世の産業', 
+                question: "中世における経済・産業の展開について述べた文として誤っているものを，次の①～④のうちから一つ選べ。 〔11 本試〕", 
+                options: ["① 多収穫が見込める大唐米が普及した。", "② 蝦夷地の産物が俵物として長崎から輸出された。", "③ 連雀商人などが各地で行商をした。", "④ 酒屋・土倉が高利貸を行った。"], 
+                answer_id: 2, 
+                rationale: "誤っているものは**②**。俵物（フカヒレ、ナマコ、干しアワビなど）の清（中国）への輸出は、**江戸時代**（近世）に長崎貿易で行われたものです。①、③、④は中世に該当する記述です。",
+                commonMistake: "「俵物（たわらもの）」は江戸中期の長崎貿易（対清輸出）のキーワードです。中世の輸出品（刀剣、漆器など）と混同しないようにしましょう。"
+            },
+            { 
+                id: 7, era: '近世（江戸）', theme: '江戸時代の開発と交通', 
+                question: "江戸時代には，米の増産をはかるために，商人資本を活用して開発が行われた(X)。また，江戸時代の街道には，宿駅や関所などの施設が設けられた(Y)。X・Yと，それに最も関係の深い地名a～dの組合せとして正しいものを，下の①～④のうちから一つ選べ。a:銀座 b:請負新田 c:道中奉行 d:一里塚", 
+                options: ["① X－a Y－c", "② X－a Y－d", "③ X－b Y－c", "④ X－b Y－d"], 
+                answer_id: 4, 
+                rationale: "正解は**④**。X（商人資本による開発）は、地名を指すなら請負新田（b）などが該当します。Y（街道の施設）は、旅人の目印や距離を示す**一里塚**（d）が該当します。aの銀座は貨幣鋳造所、cの道中奉行は街道管理の役職名です。",
+                commonMistake: "「町人請負新田」は享保の改革以降に見られます。「銀座」は地名でもありますが、ここでは組織・機関としての意味合いが強い用語です。"
+            },
+            { 
+                id: 8, era: '近世（江戸）', theme: '農村工業', 
+                question: "次の図についての説明として誤っているものを，下の①～④のうちから一つ選べ。 （※図は織物を生産する農家の作業場。高機が描かれているとされる。） 〔09 本試〕", 
+                options: ["① 織物を生産する織屋の作業場が描かれている。", "② 腰かけにすわり，足踏みして布を織る高機が使われている。", "③ りからりの作業まで，分業体制がとられている。", "④ この作業場での生産のあり方は，問屋制家内工業とよばれている。"], 
+                answer_id: 3, 
+                rationale: "誤っているものは**③**。（提示された図がないため一般的な知識で判断）この時期の農村工業は、問屋から原料を借りて農家が自宅で生産する**問屋制家内工業**が主流で、これは農家の**副業**であり、高度な分業体制はとられていませんでした（分業体制は工場制手工業以降）。",
+                commonMistake: "「問屋制家内工業」と「工場制手工業（マニュファクチュア）」の違いは頻出です。マニュファクチュアは「作業場に人を集めて」「分業」させる点が特徴です。"
+            },
+            { 
+                id: 9, era: '近世（江戸）', theme: '上方経済', 
+                question: "経済先進地であった近世の上方について述べた文として正しいものを，次の①～④のうちから一つ選べ。 〔17 本試〕", 
+                options: ["① 京都の豪商である末次平蔵は，富士川や賀茂川の整備を行った。", "② 元禄期には大坂堂島の十組問屋が，幕府に公認された。", "③ 上方で生産された醬油が，幕末まで江戸の市場を独占した。", "④ 蝦夷地や日本海側の産物が，北前船で上方へ運ばれた。"], 
+                answer_id: 4, 
+                rationale: "正解は**④**。北前船は日本海側の産物や蝦夷地の海産物を大阪（上方）に運び、大坂経済の発展を支えました。①河川整備を行ったのは角倉了以。②十組問屋が公認されたのは享保期（18世紀前半）です。③醤油の生産地は江戸に近い野田・銚子が発展し、江戸市場を独占しました。",
+                commonMistake: "河川整備の「角倉了以（すみのくらりょうい）」と、貿易商の「末次平蔵」を混同しないように。また、醤油などの関東地廻り品は、江戸後期には上方からの「下りもの」を圧倒し始めます。"
+            },
+            { 
+                id: 10, era: '近世（江戸）', theme: '19世紀前半の経済', 
+                question: "19世紀前半の経済に関して述べた次の文a～dについて，正しいものの組合せを，下の①～④のうちから一つ選べ。 a:商品経済の発達とともに，在郷商人の活動がさかんになった。 b:商品経済の発達とともに，札差とよばれる村役人の金融活動がさかんになった。 c:質流れにより，土地を大規模に集積する地主が現れた。 d:質流れにより，領地を集積する旗本・御家人が増えた。", 
+                options: ["① a・c", "② a・d", "③ b・c", "④ b・d"], 
+                answer_id: 1, 
+                rationale: "正解は**① (a・c)**。a. 在郷商人（地方の商業活動を担う商人）の活躍は正しい。c. 質流れなどで土地を失った農民から土地を集積した**寄生地主**が出現しました。b. 札差は**江戸**の町人で、旗本・御家人の給米の換金や金融を行った人々です。",
+                commonMistake: "「札差（ふださし）」は江戸・浅草の蔵前で旗本・御家人の相手をする金融業者です。村役人や地方商人を指す言葉ではありません。在郷商人と区別しましょう。"
+            },
+            { 
+                id: 11, era: '近世（江戸）', theme: '特産物と産業', 
+                question: "近世の産業について述べた次の文X・Yと，その産物a～dとの組合せとして正しいものを，下の①～④のうちから一つ選べ。 X:九十九里浜で地引網により捕獲されて，綿作などの肥料に加工された。 Y:阿波国（徳島県）でさかんに栽培されて，木綿などの染料に加工された。a:鰯 b:鰊 c:紅花 d:藍", 
+                options: ["① X－a Y－c", "② X－a Y－d", "③ X－b Y－c", "④ X－b Y－d"], 
+                answer_id: 2, 
+                rationale: "正解は**② (X－a Y－d)**。X（九十九里浜の地引網）は**鰯**（a）を獲り、干鰯（ほしか）という金肥（肥料）に加工しました。Y（阿波国で栽培され染料に）は**藍**（d）です。",
+                commonMistake: "肥料原料の魚は、九十九里浜の「鰯（干鰯）」と、北海道（蝦夷地）の「鰊（鰊粕）」が代表的です。産地と魚種をセットで覚えましょう。"
+            },
+            { 
+                id: 12, era: '近世（江戸）', theme: '庶民生活と産業', 
+                question: "近世の庶民生活にかかわる諸産業に関して述べた文として正しいものを，次の①～④のうちから一つ選べ。 〔14 本試〕", 
+                options: ["① 九十九里浜では鰊漁，土佐では鰯漁などがさかんに行われた。", "② 瀬戸内海沿岸を中心に，入浜式塩田（入浜塩田）が発達した。", "③ 刈敷や草木灰が，金肥として普及した。", "④ 灘の醬油ゆ ，阿波の紅花などの特産品が全国各地に生まれた。"], 
+                answer_id: 2, 
+                rationale: "正解は**②**。瀬戸内海沿岸では、遠浅で干満の差が大きい地形を利用した入浜式塩田（入浜塩田）が発達しました。①鰊漁は**北海道**。③刈敷や草木灰は**自給肥料**であり、商品として売買される**金肥**（干鰯など）ではありません。④灘の**酒**、阿波の**藍**です。",
+                commonMistake: "自給肥料（刈敷・草木灰・下肥）とお金で買う「金肥（干鰯・油粕）」の区別は重要です。商品作物の栽培には金肥が不可欠でした。"
+            },
+            { 
+                id: 13, era: '近現代', theme: '工業国家日本（明治）', 
+                question: "明治期の日本の工業に関して述べた次の文X・Yと，それに該当する場所a～dとの組合せとして正しいものを，下の①～④のうちから一つ選べ。 X:三菱に払い下げられたこの地の造船所は，大規模造船に取り組み，日清戦争後の日本の造船業を引した。Y:八幡製鉄所は，この地から産出する鉄鉱石を原材料として利用した。a:兵庫 b:長崎 c:大冶 d:筑豊", 
+                options: ["① X－a Y－c", "② X－a Y－d", "③ X－b Y－c", "④ X－b Y－d"], 
+                answer_id: 3, 
+                rationale: "正解は**③ (X－b Y－c)**。X（三菱に払い下げられた造船所）は**長崎**造船所（b）。Y（八幡製鉄所の鉄鉱石の原材料）は**中国の大冶**（だいや）（c）から輸入されました。",
+                commonMistake: "八幡製鉄所の立地理由（筑豊炭田の石炭）と、鉄鉱石の輸入先（中国の大冶）を逆に覚えないように。燃料（石炭）は近くで、原料（鉄鉱石）は輸入です。"
+            },
+            { 
+                id: 14, era: '近現代', theme: '産業革命期の農村', 
+                question: "産業革命期の農村に関して述べた文として誤っているものを，次の①～④のうちから一つ選べ。 〔02 本試〕", 
+                options: ["① 地主は，小作料として得た収入を，さまざまな企業の株式に投資するようになり，資本主義経済との結びつきを強めた。", "② 製糸業の発展につれて繭の輸入が増大したため，養蚕業は衰退した。", "③ 都市人口の増加に対応して米価が上昇し，この時期に米の生産も増大した。", "④ 鉱工業の発展は公害問題を発生させ，足尾銅山の鉱毒被害に対して，田中正造は被害民の救済を求めて天皇への直訴を試みた。"], 
+                answer_id: 2, 
+                rationale: "誤っているものは**②**。製糸業の発展により、原料である繭の**生産（養蚕業）はむしろ拡大**しました。輸入が増大したのは、紡績業の原料となる**綿花**です。",
+                commonMistake: "「製糸業（国内の繭・生糸輸出）」と「紡績業（輸入綿花・綿糸輸出）」は全く別の産業です。どちらが原料輸入でどちらが国産原料かを整理しておきましょう。"
+            },
+            { 
+                id: 15, era: '近現代', theme: '会社設立ブーム', 
+                question: "1880年代後半から1890年代にかけて，断続的に会社設立ブーム（企業勃興）が起こり，産業革命を迎えたが，このことに関して述べた文として誤っているものを，次の①～④のうちから一つ選べ。 〔11 本試〕", 
+                options: ["① 民営の鉄道会社がいくつも生まれた。", "② 多くの紡績会社が設立された。", "③ コンツェルンの形態による企業の結合が広く見られた。", "④ 一部の工業分野で機械制による生産が広まった。"], 
+                answer_id: 3, 
+                rationale: "誤っているものは**③**。企業勃興期（初期産業革命期）は、主に鉄道や紡績などの個別の会社設立が中心でした。**コンツェルン**（財閥による多角的な企業結合）の形態が広く見られるのは、第一次世界大戦後や昭和初期にかけてです。",
+                commonMistake: "「財閥」の形成は明治時代から始まりますが、「コンツェルン」という持株会社による形態が確立するのは第一次大戦後です。時期のズレに注意。"
+            },
+            { 
+                id: 16, era: '近現代', theme: '綿糸の生産と輸出入', 
+                question: "次のグラフを参考にしながら，紡績業に関して述べた文a～dについて，正しいものの組合せを，下の①～④のうちから一つ選べ。 a:松方財政の開始以前から，綿糸の生産高が輸入高を上回っていた。 b:日清戦争ののち数年間，戦争以前に比べて綿糸の輸出高が急増した。 c:日露戦争ののち，綿糸の生産高は増加傾向にあった。 d:関税自主権の完全回復にともない，綿糸の輸出高が輸入高を上回るようになった。", 
+                options: ["① a・c", "② a・d", "③ b・c", "④ b・d"], 
+                answer_id: 3, 
+                rationale: "正解は**③ (b・c)**。b. 日清戦争後（1890年代後半）に綿糸の輸出が急増し、1909年には綿糸の輸出が輸入を上回る貿易国となりました。c. 日露戦争後も綿糸の生産高は増加傾向にありました。a. 綿糸の生産高が輸入高を上回ったのは、松方財政後の1890年代半ばです。d. 輸出が輸入を上回ったのは1897年頃で、関税自主権完全回復（1911年）よりも前の出来事です。",
+                commonMistake: "綿糸の「生産＞輸入（1890年）」と「輸出＞輸入（1897年）」の逆転時期は頻出です。日清戦争（1894-95）の前後で状況が大きく変わることを意識しましょう。"
+            },
+            { 
+                id: 17, era: '近現代', theme: '第一次世界大戦期の工業', 
+                question: "第一次世界大戦による好景気に関連して，1910年代の工業の発展に関して述べた次の文X～Zについて，その正誤の組合せとして正しいものを，下の①～④のうちから一つ選べ。 X:猪苗代～東京間の長距離送電に成功した。 Y:工業生産額が大幅に増大し，農業生産額を上回った。 Z:重化学工業生産額が大幅に増大し，軽工業生産額を上回った。", 
+                options: ["① X 正 Y 正 Z 誤", "② X 正 Y 誤 Z 正", "③ X 誤 Y 正 Z 誤", "④ X 誤 Y 誤 Z 正"], 
+                answer_id: 1, 
+                rationale: "正解は**① (X 正 Y 正 Z 誤)**。X. 猪苗代水力発電所からの送電成功は1914年。Y. 工業生産額が農業生産額を上回ったのは1910年代半ば（第一次世界大戦期）です。Z. 重化学工業が軽工業を上回るのは**1930年代**に入ってからです。",
+                commonMistake: "「工業＞農業」は大戦景気（1910年代）、「重化学＞軽工業」は満州事変以降（1930年代）です。この2つの産業構造転換のタイミングを混同しないことがポイントです。"
+            },
+            { 
+                id: 18, era: '近現代', theme: '1930年代の経済', 
+                question: "1930年代の経済状況や経済政策に関して述べた次の文a～dについて，正しいものの組合せを，下の①～④のうちから一つ選べ。 a:昭和恐慌によって困窮した農家から欠食児童や女子の身売りが続出して，深刻な社会問題となった。 b:昭和恐慌による急激なインフレーションを抑制するため，政府は経済安定九原則を発表した。 c:政府は，国家総動員法に基づいて価格等統制令を公布して公定価格を定め，経済統制を強化した。 d:政府は，日中戦争における占領地の経済開発のため，日本の紡績企業に在華紡とよばれる国策会社を設立させた。", 
+                options: ["① a・c", "② a・d", "③ b・c", "④ b・d"], 
+                answer_id: 1, 
+                rationale: "正解は**① (a・c)**。a. 昭和恐慌による農村の困窮は深刻化しました。c. 国家総動員法（1938年）に基づき、物資や価格の統制が強化されました。b. 昭和恐慌期は**デフレ**（物価下落）であり、インフレ抑制策は行われていません。d. 在華紡は日本の民間企業が中国に進出したもので、国策会社ではありません。",
+                commonMistake: "恐慌＝不況＝デフレ（物価下落）です。戦後のインフレ対策（経済安定九原則やドッジ・ライン）と混ぜて出題されることが多いので注意。"
+            },
+            { 
+                id: 19, era: '近現代', theme: '第一次世界大戦後の不況', 
+                question: "日本経済の不況が慢性化するなかで，第一次世界大戦後の日本経済について述べた文として正しいものを，次の①～④のうちから一つ選べ。 〔14 本試〕", 
+                options: ["① 金融恐慌に際して，モラトリアム（支払猶予令）が発せられたが，恐慌は沈静化しなかった。", "② 鈴木商店が経営し，これに巨額の融資を行っていた台湾銀行が経営危機におちいった。", "③ 首相の失言をきっかけに，銀行への取付け騒ぎがおこり，昭和恐慌がはじまった。", "④ 浜口雄幸内閣が断行した金解禁の結果，輸出が増大して景気が回復した。"], 
+                answer_id: 2, 
+                rationale: "正解は**②**。1927年の金融恐慌の直接的なきっかけは、台湾銀行の鈴木商店への巨額融資問題です。①モラトリアムは恐慌収拾のために発令されました。③昭和恐慌は世界恐慌の影響です。④金解禁（1930年）はデフレを深刻化させ、景気は悪化しました。",
+                commonMistake: "金融恐慌のきっかけは「片岡蔵相の失言」ですが、その背景にある「台湾銀行と鈴木商店」の関係が重要です。昭和恐慌は「金解禁」と「世界恐慌」が原因です。"
+            },
+            { 
+                id: 20, era: '近現代', theme: '戦後農業', 
+                question: "高度経済成長期以降の農村・農業について述べた文として誤っているものを，次の①～④のうちから一つ選べ。 〔00 本試〕", 
+                options: ["① 農家は所得水準を上昇させたが，それは農業以外の収入の増加によるところが大きい。", "② アメリカなどの要求にもかかわらず農産物輸入の自由化が実施されなかったため，食糧自給率が高まった。", "③ 青年層の離村が激しくなり，農業従事者の老齢化が深刻な問題となった。", "④ 家電製品や乗用車の普及にみられる消費革命は，農村でも急速に進行した。"], 
+                answer_id: 2, 
+                rationale: "誤っているものは**②**。高度経済成長期以降、農産物輸入の自由化は**段階的に実施**され、その結果、日本の**食糧自給率は低下**しました。①、③、④は戦後の農村・農業の一般的な傾向として正しいです。",
+                commonMistake: "高度経済成長期に「三ちゃん農業（兼業化）」が進み、食糧自給率は低下の一途をたどりました。輸入自由化が進んだ品目（レモンなど）の影響も忘れないように。"
+            },
+            { 
+                id: 21, era: '弥生・古代', theme: '律令国家の税制', 
+                question: "7世紀後半から8世紀前半にかけて整備された律令国家の税制について述べた文として正しいものを，次の①～④のうちから一つ選べ。", 
+                options: ["① 班田収授法において、良民の女子にも口分田が与えられた。", "② 租税の中心であった租は、地方の特産物を納めるのが原則であった。", "③ 調は、戸を単位に課され、絹や布などを都に運んで納めた。", "④ 庸は、成人男子（正丁）にのみ課され、年間10日の労役を義務づけた。"], 
+                answer_id: 1, 
+                rationale: "正解は**①**。班田収授法では、良民の女子は成人男子の3分の2の口分田が与えられました。②租は稲で納めるのが原則です。③調は戸ではなく**人**を単位に課されました。④庸は労役（年間10日）か布で代納するもので、労役が義務化されたのは**雑徭**です。",
+                commonMistake: "「庸」と「雑徭」の違いは要注意です。庸は都での労役（または布の代納）、雑徭は国司の命令による地方での労役（年間60日以内）です。"
+            },
+            { 
+                id: 22, era: '中世（鎌倉・室町）', theme: '座の活動', 
+                question: "中世における同業者組合である座の活動について述べた文として最も適当なものを，次の①～④のうちから一つ選べ。", 
+                options: ["① 座の結成は、全て朝廷や公家の許可を必要とした。", "② 鎌倉時代には問丸との結びつきを強め、金融業を独占した。", "③ 座は、座役（営業税）を支払うことで、特定の商品の専売権や販売独占権を得た。", "④ 応仁の乱の勃発以降、その特権は完全に失われ、衰退した。"], 
+                answer_id: 3, 
+                rationale: "正解は**③**。座は本所（神社、寺院、朝廷など）に座役（上納金）を納めることで、その庇護のもとで市場での販売独占権や通行税の免除などの特権を得ました。①座は神社や寺院を本所とすることが多く、朝廷や公家だけではありません。②金融業を独占したのは借上です。④戦国時代には衰退しますが、楽市・楽座が出されるまで特権は維持されます。",
+                commonMistake: "「楽市・楽座」は信長・秀吉の政策ですが、それ以前にも座は存在し、権益を守っていました。応仁の乱で即消滅したわけではありません。"
+            },
+            { 
+                id: 23, era: '中世（鎌倉・室町）', theme: '室町時代の農業技術', 
+                question: "室町時代に普及した農業生産力に関する技術革新について述べた文として誤っているものを，次の①～④のうちから一つ選べ。", 
+                options: ["① 畿内や西日本を中心に、水田での二毛作が一般化した。", "② 刈り取りに便利な千歯扱や脱穀用の唐箕が広く使用された。", "③ 鉄製の農具が普及し、耕地整理や深く耕す深耕が可能になった。", "④ 肥料として草木灰や人糞などが利用されるようになった。"], 
+                answer_id: 2, 
+                rationale: "誤っているものは**②**。千歯扱（せんばこき）や唐箕（とうみ）は、**江戸時代**に開発・普及した農具です。室町時代には、二毛作、鉄製農具の普及、肥料の利用などが進み、農業生産力が増大しました。",
+                commonMistake: "農具の時代区分は頻出。千歯扱・唐箕・備中鍬は「江戸時代」の代表的農具です。室町は「大唐米」「二毛作」「下肥」などがキーワード。"
+            },
+            { 
+                id: 24, era: '近世（江戸）', theme: '商業統制と株仲間', 
+                question: "江戸幕府が商業統制の一環として公認を進めた株仲間について述べた文として最も適切なものを，次の①～④のうちから一つ選べ。", 
+                options: ["① 幕府は、株仲間に対して運上金や冥加金を課す代わりに、営業の独占権を与えた。", "② 株仲間は、地方の在郷商人や農村工業の発展を目的として結成された。", "③ 田沼意次の時代に結成が奨励され、老中松平定信によって解散させられた。", "④ 天保の改革において公認されたものの、その後の幕府によって再び解散させられた。"], 
+                answer_id: 1, 
+                rationale: "正解は**①**。幕府は運上金（税金）を得る目的で株仲間を公認し、その見返りとして仲間以外による営業を禁じる独占権を与えました。③株仲間の公認奨励は田沼意次時代、解散令は**水野忠邦**の天保の改革です。④天保の改革で**解散**され、その後、老中阿部正弘によって再興されました。",
+                commonMistake: "株仲間の「公認（田沼）」「解散（水野忠邦）」「再興（阿部正弘）」の流れは必須知識です。松平定信は解散させていません。"
+            },
+            { 
+                id: 25, era: '近世（江戸）', theme: '享保の改革の経済政策', 
+                question: "江戸時代中期に行われた享保の改革の経済政策について述べた文として誤っているものを，次の①～④のうちから一つ選べ。", 
+                options: ["① 大名から米を上納させる揚げ米の制を定め、幕府財政の立て直しを図った。", "② 貨幣の質の安定と流通量の増加を目的として、金銀貨の改鋳を行った。", "③ 裁判の公正化のため、旗本・御家人間の金銭貸借訴訟を制限する相対済令を出した。", "④ 新田開発を奨励し、さらに年貢を確実に徴収するため検見法から定免法への移行を進めた。"], 
+                answer_id: 3, 
+                rationale: "誤っているものは**③**。相対済令は**江戸の町人**間の金銭貸借訴訟を促した法令です。旗本・御家人間の金銭貸借訴訟を制限したのは**棄捐令**（寛政の改革）であり、この選択肢は誤りを含みます。また、金銭貸借訴訟の制限は享保の改革の主要な経済政策ではありません。",
+                commonMistake: "「相対済令（貸し手と借り手で話し合え＝幕府は関知しない）」と「棄捐令（借金棒引き）」は全く違います。前者は享保、後者は寛政です。"
+            },
+            { 
+                id: 26, era: '近現代', theme: '世界恐慌と日本', 
+                question: "1920年代後半から1930年代にかけての日本経済について述べた文として誤っているものを，次の①～④のうちから一つ選べ。", 
+                options: ["① 1927年の金融恐慌では、台湾銀行の休業を契機に、銀行への取付け騒ぎが起こった。", "② 1930年に金解禁が断行された結果、日本のデフレが深刻化し、昭和恐慌に至った。", "③ 1930年代の恐慌に対して、政府は産業の合理化を進める重要産業統制法を制定した。", "④ 恐慌によって困窮した農村では、協調会や農民組合の主導で小作争議が増加した。"], 
+                answer_id: 4, 
+                rationale: "誤っているものは**④**。小作争議の主導的な役割を果たしたのは、**農民組合**ですが、**協調会**は政府系の労資協調団体であり、小作争議の主導はしていません（むしろ農民組合と対立関係）。①、②、③は昭和恐慌期の政策として正しいです。",
+                commonMistake: "「協調会」は名前の通り労資協調を目指す政府側の団体です。労働者や農民の権利を主張して争議を指導するのは「日本農民組合」などです。"
+            },
+            { 
+                id: 27, era: '近現代', theme: '戦時統制経済', 
+                question: "日中戦争期から太平洋戦争期にかけての日本の経済統制について述べた次の文a～dについて，正しいものの組合せを，下の①～④のうちから一つ選べ。 (Q18の類似問題)", 
+                options: ["a:国家総動員法に基づき、賃金、物価、企業活動、労働者に対する規制が強化された。", "b:鉄や石炭などの重要産業について、政府が事業を全て国有化し、国家管理下に置いた。", "c:戦時下のインフレーションを抑えるため、生産力拡大を目的とする傾斜生産方式が採用された。", "d:配給制度が導入され、国民生活に必要な食料品や衣料品などが切符制で供給された。"], 
+                answer_id: 4, 
+                rationale: "正解は**④ (a・d)**。a. 国家総動員法（1938年）は、経済全般にわたる統制の根拠法となりました。d. 配給制と切符制は戦時下の生活統制の手段です。b. 全て国有化はされていません（企業整備令による整理はあった）。c. 傾斜生産方式は**戦後**の復興期（1946年頃）に採用されたもので、石炭・鉄鋼生産を優先してインフレを抑えようとした政策です。",
+                commonMistake: "戦時統制（国家総動員法）と戦後復興（傾斜生産方式・ドッジライン）の政策をごちゃ混ぜにしないように。時期を見極めることが大切です。"
+            },
+            { 
+                id: 28, era: '近現代', theme: '高度経済成長と社会', 
+                question: "戦後の高度経済成長期（1950年代半ば〜1970年代初頭）の経済と社会の変化について述べた文として誤っているものを，次の①～④のうちから一つ選べ。", 
+                options: ["① 池田勇人内閣が、国民所得を10年で倍増させることを目標とした所得倍増計画を策定した。", "② いわゆる「三種の神器」（白黒テレビ、洗濯機、冷蔵庫）が一般家庭に広く普及した。", "③ 石炭から石油へのエネルギー革命が起こり、公害問題が深刻化した。", "④ 農業人口が大幅に増加し、それに伴って農産物輸出が飛躍的に伸びた。"], 
+                answer_id: 4, 
+                rationale: "誤っているものは**④**。高度経済成長期は、都市部の第二次・第三次産業が発展したため、農村から都市への人口流出が続き、**農業人口は大幅に減少**しました。また、農産物輸入の増加により輸出は伸びていません。①、②、③は高度経済成長期を象徴する出来事として正しいです。",
+                commonMistake: "高度成長期の農村は「過疎化」と「兼業化」がキーワードです。農業人口の増加はあり得ません。"
+            },
+            { 
+                id: 29, era: '弥生・古代', theme: '古代の外交と経済', 
+                question: "7世紀の外交と経済に関する記述として正しいものを、次の①～④のうちから一つ選べ。", 
+                options: ["① 遣唐使は廃止され、中国との公的な交流は途絶した。", "② 班田収授法により、口分田は成人男子のみに与えられた。", "③ 和同開珎が鋳造され、貨幣が全国的に普及した。", "④ 地方豪族は、富を背景に墾田私有を認められるようになった。"], 
+                answer_id: 4, 
+                rationale: "正解は**④**。墾田私財法（743年）により、一定の条件で墾田私有が認められるようになり、富を蓄えた地方豪族（後の開発領主）の形成につながりました。①遣唐使の廃止は9世紀末。②班田収授法は女子にも口分田を与えました。③和同開珎の鋳造は8世紀初頭ですが、貨幣は地方までは普及しませんでした。",
+                commonMistake: "皇朝十二銭（和同開珎など）は発行されましたが、畿内周辺を除いて流通は限定的でした。「全国的に普及」という記述は誤りです。"
+            },
+            { 
+                id: 30, era: '近現代', theme: '戦後復興と高度経済成長', 
+                question: "第二次世界大戦後の経済復興から高度経済成長期にかけての経済政策について述べた文として誤っているものを、次の①～④のうちから一つ選べ。", 
+                options: ["① 経済安定本部により、石炭と鉄鋼の生産を優先する傾斜生産方式が採用された。", "② ドッジ・ラインにより超均衡財政が実施され、インフレの収束が図られた。", "③ 特需景気の影響で、朝鮮戦争後も日本の経済成長は停滞しなかった。", "④ 1964年の東京オリンピック開催は、日本のインフラ整備を促進した。"], 
+                answer_id: 3, 
+                rationale: "誤っているものは**③**。朝鮮戦争終結後、特需景気は一旦終了し、反動で**一時的に不況**（鍋底不況など）に陥りました。その後、神武景気や岩戸景気へと移行し、高度経済成長が本格化します。①、②、④は戦後復興・成長期の正しい記述です。",
+                commonMistake: "「ずっと成長し続けた」わけではありません。特需後の不況や、高度成長期中の「なべ底不況」など、波があることを理解しましょう。"
+            }
+        ];
+
+        // 時代とテーマカラーのマッピング
+        const eraMap = {
+            '弥生・古代': 'text-red-700',
+            '中世（鎌倉・室町）': 'text-blue-700',
+            '近世（江戸）': 'text-green-700',
+            '近現代': 'text-purple-700'
+        };
+        
+        let currentEra = '弥生・古代'; 
+
+        // --- FIREBASE FUNCTIONS ---
+
+        async function initFirebase() {
+            // キャラクター初期描画
+            renderCharacter('normal');
+            renderAssistant('normal'); // 助手初期描画
+
+            if (Object.keys(firebaseConfig).length === 0 || !firebaseConfig.projectId) {
+                console.error("Firebase configがありません。データは保存されません。");
+                document.getElementById('score-display-card').innerHTML = '<p class="text-red-500">学習履歴の保存機能は無効です。</p>';
+                renderTabs();
+                renderQuiz();
+                return;
+            }
+            
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                
+                await new Promise(resolve => {
+                    onAuthStateChanged(auth, async (user) => {
+                        if (user) {
+                            userId = user.uid;
+                        } else {
+                            if (initialAuthToken) {
+                                await signInWithCustomToken(auth, initialAuthToken).catch(e => console.error("Custom Auth Error:", e));
+                            } else {
+                                await signInAnonymously(auth).catch(e => console.error("Anonymous Auth Error:", e));
+                            }
+                            userId = auth.currentUser?.uid || crypto.randomUUID();
+                        }
+                        document.getElementById('user-id-display').textContent = userId;
+                        console.log("Firebase Auth Ready. User ID:", userId);
+                        resolve();
+                    });
+                });
+
+                await loadProgress();
+                updateScoreDisplay(); 
+                renderTabs();
+                renderQuiz();
+
+            } catch (e) {
+                console.error("Firebaseの初期化に失敗しました: ", e);
+                document.getElementById('score-display-card').innerHTML = '<p class="text-red-500">学習履歴の保存・ロード中にエラーが発生しました。</p>';
+            }
+        }
+
+        async function saveProgress() {
+            if (!db || !userId) return;
+            
+            const validQIds = new Set(quizData.map(q => q.id));
+            const cleanedAnswers = {};
+            for (const qIdStr in userAnswers) {
+                if (validQIds.has(parseInt(qIdStr))) {
+                    cleanedAnswers[qIdStr] = userAnswers[qIdStr];
+                }
+            }
+            userAnswers = cleanedAnswers;
+
+            try {
+                const docRef = doc(db, `artifacts/${appId}/users/${userId}/${QUIZ_COLLECTION}`, 'progress');
+                await setDoc(docRef, {
+                    userAnswers: userAnswers,
+                    lastUpdated: new Date()
+                });
+                console.log("Progress saved successfully.");
+            } catch (e) {
+                console.error("Error saving progress: ", e);
+            }
+        }
+
+        async function loadProgress() {
+            if (!db || !userId) return;
+
+            try {
+                const docRef = doc(db, `artifacts/${appId}/users/${userId}/${QUIZ_COLLECTION}`, 'progress');
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    const loadedAnswers = docSnap.data().userAnswers || {};
+                    const validQIds = new Set(quizData.map(q => q.id));
+                    
+                    for (const key in loadedAnswers) {
+                        const qId = parseInt(key);
+                        if (validQIds.has(qId)) {
+                            userAnswers[qId] = loadedAnswers[key];
+                        }
+                    }
+                    console.log("Progress loaded successfully:", userAnswers);
+                } else {
+                    console.log("No progress found for this user.");
+                }
+            } catch (e) {
+                console.error("Error loading progress: ", e);
+            }
+        }
+        
+        function calculateScore() {
+            let correctCount = 0;
+            let totalAnswered = 0;
+            
+            for (const qIdStr in userAnswers) {
+                const qId = parseInt(qIdStr);
+                const q = quizData.find(q => q.id === qId);
+                
+                if (q) {
+                    totalAnswered++;
+                    if (userAnswers[qIdStr] === q.answer_id) {
+                        correctCount++;
+                    }
+                }
+            }
+            return { correctCount, totalAnswered, total: quizData.length };
+        }
+
+        function updateScoreDisplay() {
+            const score = calculateScore();
+            const scoreEl = document.getElementById('score-display');
+            const percentage = score.totalAnswered > 0 ? ((score.correctCount / score.totalAnswered) * 100).toFixed(1) : 0;
+            
+            if (scoreEl) {
+                scoreEl.innerHTML = `
+                    <div class="flex items-center justify-between text-base font-semibold">
+                        <span class="text-gray-700">解答状況:</span>
+                        <span class="text-gray-900">${score.totalAnswered} / ${score.total} 問</span>
+                    </div>
+                    <div class="flex items-center justify-between text-base font-semibold mt-1">
+                        <span class="text-gray-700">正解数/正答率:</span>
+                        <span class="text-emerald-700">${score.correctCount} 問 / ${percentage}%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5 mt-3">
+                        <div class="bg-emerald-600 h-2.5 rounded-full" style="width: ${((score.totalAnswered / score.total) * 100).toFixed(0)}%"></div>
+                    </div>
+                `;
+            }
+
+            // キャラクターコメントの更新（スコア進捗に応じて）
+            if (score.totalAnswered > 0) {
+                let msg = '';
+                let mood = 'normal';
+                
+                if (percentage >= 80) {
+                    msg = `素晴らしい！正答率${percentage}%だよ。<br>この調子で完璧を目指そう！`;
+                    mood = 'happy';
+                } else if (percentage >= 50) {
+                    msg = `現在正答率${percentage}%。<br>コツコツ積み重ねていこう。解説をしっかり読んでね。`;
+                    mood = 'normal';
+                } else {
+                    msg = `今は正答率${percentage}%だけど、ここからがスタート。<br>間違えた問題は「間違えやすいポイント」をチェックだ！`;
+                    mood = 'sad';
+                }
+                // クイズ回答直後のフィードバックメッセージを優先したいので、ここではコンソールログのみにするか、
+                // あるいは別のタイミングで更新するが、今回は回答アクションでメッセージ更新するためここは更新しないでおく
+                // updateCharacterMessage(msg, mood); 
+            }
+        }
+
+        // --- QUIZ FUNCTIONS ---
+
+        function renderTabs() {
+            const tabsContainer = document.getElementById('era-tabs');
+            tabsContainer.innerHTML = '';
+            const eras = [...new Set(quizData.map(q => q.era))];
+            
+            eras.forEach(era => {
+                const btn = document.createElement('button');
+                btn.className = `tab-btn flex-1 min-w-[120px] px-4 py-3 rounded-lg text-sm md:text-base text-gray-700 hover:bg-gray-100 transition shadow-sm ${era === currentEra ? 'active' : ''}`;
+                btn.textContent = era;
+                btn.onclick = () => switchEra(era);
+                tabsContainer.appendChild(btn);
+            });
+        }
+
+        function switchEra(era) {
+            currentEra = era;
+            renderTabs(); 
+            renderQuiz();
+            // 時代切り替え時のメッセージ
+            updateCharacterMessage(`${era}の問題だね。<br>この時代の社会経済の特徴を思い出してみよう！`, 'normal');
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = '';
+            
+            const filteredQuestions = quizData.filter(q => q.era === currentEra);
+            const eraColor = eraMap[currentEra] || 'text-gray-700';
+
+            if (filteredQuestions.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center p-12 text-gray-500 card">
+                        <p class="text-xl font-medium mb-3">この時代にはまだ問題が登録されていません。</p>
+                        <p>他の時代タブを選択してください。</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filteredQuestions.forEach(q => {
+                const card = document.createElement('div');
+                card.id = `q-${q.id}`;
+                card.className = 'card';
+                
+                const isAnswered = userAnswers.hasOwnProperty(q.id);
+                const selectedOptId = isAnswered ? userAnswers[q.id] : null;
+
+                let optionsHtml = '';
+                q.options.forEach((opt, index) => {
+                    const optId = index + 1;
+                    let optionClass = '';
+                    if (isAnswered) {
+                        if (optId === q.answer_id) {
+                            optionClass = 'correct-answer'; 
+                        } else if (optId === selectedOptId) {
+                            optionClass = 'wrong-answer'; 
+                        }
+                    }
+
+                    optionsHtml += `
+                        <button 
+                            class="quiz-option w-full text-left p-3 rounded-lg border border-gray-300 mb-2 text-gray-700 hover:bg-gray-50 ${optionClass}"
+                            onclick="window.checkAnswer(${q.id}, ${optId}, this)"
+                            data-option-id="${optId}"
+                            id="opt-${q.id}-${optId}"
+                            ${isAnswered ? 'disabled' : ''}
+                        >
+                            <span class="${eraColor} font-bold">${opt.split(' ')[0]}</span> ${opt.substring(opt.indexOf(' '))}
+                        </button>
+                    `;
+                });
+
+                const feedbackClass = isAnswered ? 'block' : 'hidden';
+                let feedbackContent = '';
+
+                if (isAnswered) {
+                    const isCorrect = selectedOptId === q.answer_id; 
+                    const feedbackTextColor = isCorrect ? 'text-green-800' : 'text-red-800';
+                    const feedbackText = isCorrect ? '✅ 正解です！' : '❌ 不正解...';
+
+                    feedbackContent = generateFeedbackHtml(q, feedbackText, feedbackTextColor);
+                }
+
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-4 border-b pb-3">
+                        <h4 class="text-lg font-bold ${eraColor}">
+                            Q${q.id}. <span class="text-gray-600 font-normal">(${q.theme})</span>
+                        </h4>
+                        <span class="text-xs bg-gray-200 text-gray-700 px-3 py-1 rounded-full">${q.era}</span>
+                    </div>
+                    <p class="mb-5 text-gray-800 font-medium leading-relaxed">${q.question.replace(/〔.*〕/, '')}</p>
+                    
+                    <div id="options-${q.id}" class="space-y-2">
+                        ${optionsHtml}
+                    </div>
+
+                    <div id="feedback-${q.id}" class="mt-6 p-4 rounded-lg border ${feedbackClass} transition-all duration-300 ${isAnswered ? (selectedOptId === q.answer_id ? 'bg-green-50 border-green-400' : 'bg-red-50 border-red-400') : ''}">
+                        ${feedbackContent}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+        
+        function generateFeedbackHtml(q, feedbackText, feedbackTextColor) {
+            let html = `
+                <strong class="text-lg ${feedbackTextColor}">${feedbackText}</strong>
+                <div class="mt-3">
+                    <p class="text-sm font-bold text-gray-800 mb-1">【解説】</p>
+                    <p class="text-sm text-gray-700 leading-relaxed">${q.rationale}</p>
+                </div>
+            `;
+            
+            if (q.commonMistake) {
+                html += `
+                    <div class="mt-4 bg-white p-3 rounded border border-orange-200 shadow-sm">
+                        <p class="text-sm font-bold text-orange-700 flex items-center mb-1">
+                            <span class="mr-1 text-lg">⚠️</span> 間違えやすいポイント
+                        </p>
+                        <p class="text-sm text-gray-700 leading-relaxed">${q.commonMistake}</p>
+                    </div>
+                `;
+            }
+            return html;
+        }
+
+        window.checkAnswer = function(qId, selectedOptId, buttonEl) {
+            const question = quizData.find(q => q.id === qId);
+            if (!question) return;
+
+            userAnswers[qId] = selectedOptId;
+            saveProgress();
+            updateScoreDisplay();
+
+            const feedbackEl = document.getElementById(`feedback-${qId}`);
+            const optionsContainer = document.getElementById(`options-${qId}`);
+            const buttons = optionsContainer.querySelectorAll('.quiz-option');
+
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-gray-50'); 
+
+                const optId = parseInt(btn.getAttribute('data-option-id'));
+                
+                if (optId === question.answer_id) {
+                    btn.classList.add('correct-answer');
+                } else if (optId === selectedOptId) {
+                    btn.classList.add('wrong-answer');
+                }
+            });
+
+            feedbackEl.classList.remove('hidden');
+
+            const isCorrect = selectedOptId === question.answer_id;
+            const feedbackClass = isCorrect ? 'bg-green-50 border-green-400' : 'bg-red-50 border-red-400';
+            const feedbackTextColor = isCorrect ? 'text-green-800' : 'text-red-800';
+            const feedbackText = isCorrect ? '✅ 正解です！' : '❌ 不正解...';
+
+            feedbackEl.className = `mt-6 p-4 rounded-lg border ${feedbackClass}`;
+            feedbackEl.innerHTML = generateFeedbackHtml(question, feedbackText, feedbackTextColor);
+            
+            // キャラクターのリアクション
+            if (isCorrect) {
+                updateCharacterMessage(`正解！お見事！<br>その調子で次の問題も頑張ろう！`, 'happy');
+            } else {
+                updateCharacterMessage(`残念！でも大丈夫。<br>解説の「間違えやすいポイント」をチェックして復習しよう。`, 'sad');
+            }
+        };
+
+        initFirebase();
+
+    </script>
+</body>
+</html>
